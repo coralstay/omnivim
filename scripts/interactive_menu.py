@@ -6,8 +6,12 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-11'
 # ---
+# [왜] 144개 실습 팁의 번호와 제목을 외우지 않고 fzf 퍼지 검색과 README 실시간 미리보기로 즉시 선택해 practice.sh로 연결하기 위해 만든다.
+# [동작] TTY 환경 여부를 확인한 뒤 fzf(미설치 시 표준 입력 검색)로 팁 번호를 선택받고 os.execvp로 scripts/practice.sh를 실행한다.
+# [확인] 비-TTY 입력 시 종료 코드 1 반환과 fallback 검색 필터링 로직을 tests/test_idempotency_and_properties.py 및 CLI 실실행으로 검증한다.
+# [한계] fzf 대화형 UI와 input() 프롬프트는 TTY가 필수이므로 파이프·CI 환경에서는 동작하지 않고 안내 후 종료 코드 1을 반환한다.
 """
 🥋 OmniVim Interactive TUI Launcher (interactive_menu.py)
 Provides interactive fuzzy search and real-time README preview
@@ -15,9 +19,9 @@ for all 144 practice tips using fzf (with clean fallback).
 """
 
 import os
-import sys
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -28,6 +32,26 @@ try:
     from all_tips import TIPS  # ---- 1
 except ImportError:
     TIPS = []
+
+
+def filter_tips(query: str, tips: list[dict] | None = None) -> list[dict]:
+    """Filters tips by empty query, exact tip number, or title/concept substring."""
+    source = TIPS if tips is None else tips
+    q = query.strip()
+    if not q:
+        return list(source)
+    if q.isdigit():
+        num = int(q)
+        exact = [t for t in source if t["tip_num"] == num]
+        if exact:
+            return exact
+    q_low = q.lower()
+    return [
+        t
+        for t in source
+        if q_low in t["title"].lower() or q_low in t.get("concept", "").lower()
+    ]
+
 
 def run_fzf_selector() -> tuple[bool, int | None]:
     """Launches fzf with real-time markdown preview. Returns (ran_fzf, selected_tip)."""
@@ -41,7 +65,7 @@ def run_fzf_selector() -> tuple[bool, int | None]:
         ch_title = t.get("chapter_title", "")
         title = t.get("title", "")
         tip_dir = PRACTICE_DIR / t["chapter_id"] / t["tip_id"]
-        
+
         display = f"Tip {tip_num:03d} │ {title:<48} │ [{ch_title}]"
         lines.append(f"{display}\t{tip_dir}\t{tip_num}")  # ---- 2
 
@@ -59,18 +83,19 @@ def run_fzf_selector() -> tuple[bool, int | None]:
         "--preview-window=right:55%:wrap",
         "--height=85%",
         "--layout=reverse",
-        "--border"
+        "--border",
     ]
 
     try:
-        res = subprocess.run(cmd, input=input_data, capture_output=True, text=True)
+        res = subprocess.run(cmd, input=input_data, capture_output=True, text=True, check=False)
         if res.returncode == 0 and res.stdout.strip():
             parts = res.stdout.strip().split("\t")
             if len(parts) >= 3:
                 return True, int(parts[2])
         return True, None  # ---- 4
-    except Exception:
+    except (OSError, subprocess.SubprocessError, ValueError):
         return False, None
+
 
 def run_fallback_selector() -> int | None:
     """Clean terminal search fallback when fzf is unavailable."""
@@ -80,22 +105,15 @@ def run_fallback_selector() -> int | None:
     except (EOFError, KeyboardInterrupt):
         print()
         return None
-    
-    matches = []
-    for t in TIPS:
-        if not query:
-            matches.append(t)
-        elif query.isdigit() and t["tip_num"] == int(query):
-            matches.append(t)
-        elif query.lower() in t["title"].lower() or query.lower() in t.get("concept", "").lower():
-            matches.append(t)
+
+    matches = filter_tips(query)
 
     if not matches:
         print("검색 결과가 없습니다.")
         return None
 
     print(f"\n총 {len(matches)}개 일치:")
-    for idx, m in enumerate(matches[:15], 1):
+    for m in matches[:15]:
         print(f"  [{m['tip_num']:3d}] {m['title']} ({m['chapter_title']})")
     if len(matches) > 15:
         print(f"  ... 외 {len(matches) - 15}개 생략")
@@ -110,9 +128,10 @@ def run_fallback_selector() -> int | None:
         return int(sel)
     return None
 
-def main():
+
+def main() -> None:
     editor_args = [arg for arg in sys.argv[1:] if arg.startswith("--") and arg not in ("-i", "--interactive")]
-    
+
     if not sys.stdin.isatty():  # ---- 5
         print("💡 대화형 메뉴는 터미널(TTY) 환경에서 실행해야 합니다.")
         sys.exit(1)
@@ -123,8 +142,9 @@ def main():
 
     if selected_tip:
         practice_script = PROJECT_ROOT / "scripts" / "practice.sh"
-        cmd = ["bash", str(practice_script), str(selected_tip)] + editor_args
+        cmd = ["bash", str(practice_script), str(selected_tip), *editor_args]
         os.execvp("bash", cmd)  # ---- 6
+
 
 if __name__ == "__main__":
     main()

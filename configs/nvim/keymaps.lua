@@ -5,8 +5,12 @@
 -- license: AGPL-3.0-only
 -- status: draft
 -- created_date: '2026-11-06'
--- updated_date: '2026-11-06'
+-- updated_date: '2026-12-11'
 -- ---
+-- [왜] JetBrains · VS Code · CLI Vim과 동일한 리더·창 이동·검색·리팩터링 단축키를 Neovim에 일원화해 환경 전환 인지 부하를 없애기 위해 만든다.
+-- [동작] vim.keymap.set으로 저장/종료, 검색 중앙 고정, 비주얼 줄 이동, 분할/창 이동, 진단·LSP 정의/호버/리팩터링 매핑을 등록한다.
+-- [확인] scripts/audit_all.py에서 격리된 XDG_STATE_HOME 환경의 nvim --clean --headless -l 로 구문·런타임 무오류 로드를 검증한다.
+-- [한계] LSP(rename/code_action/hover/definition) 및 진단 매핑은 해당 버퍼에 LSP 클라이언트가 연결된 상태에서만 실제 동작한다.
 -- Keymaps are automatically loaded on the VeryLazy event
 -- Practical Vim & Cross-IDE Unified Keybindings (JetBrains & VS Code Parity)
 

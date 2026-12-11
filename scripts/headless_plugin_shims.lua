@@ -5,12 +5,12 @@
 -- license: AGPL-3.0-only
 -- status: draft
 -- created_date: '2026-11-06'
--- updated_date: '2026-11-06'
+-- updated_date: '2026-12-11'
 -- ---
--- [설계 메모]
--- Provides lightweight headless emulation for IdeaVim / VS Code / Neovim plugins
--- (vim-surround, vim-repeat, vim-commentary, vim-unimpaired, vim-argtextobj, replaceWithRegister, vim-exchange)
--- so that CLI automation (omnivim-ai solve) and headless verification work 100% reliably.
+-- [왜] nvim --clean 헤드리스 자동 풀이(omnivim_ai.py)는 외부 플러그인을 로드하지 않으므로, 챕터 21~22 플러그인 실습 키 시퀀스를 재현하기 위한 경량 대역이 필요하다.
+-- [동작] vim-surround(cs/ds/ysiw]), vim-repeat(.), vim-commentary(gcc), vim-unimpaired(]e/[e), vim-argtextobj(daa), ReplaceWithRegister(griw), vim-exchange(cxiw) 키맵을 버퍼 조작 함수로 등록한다.
+-- [확인] scripts/omnivim_ai.py의 144개 팁 전수 solve 감사(특히 Tip 124~144)로 플러그인 키 시퀀스 통과를 검증한다.
+-- [한계] 실습 데이터 형태(단일 줄 따옴표, // 주석, y 인자 등)에 맞춘 경량 에뮬레이션이며, 실제 플러그인의 전체 문법·다중 줄 동작을 대체하지 않는다.
 
 local exchange_state = nil
 local last_custom_op = nil
