@@ -1,4 +1,5 @@
 python 3.14.11
+# @runtime-ignore nodejs java  # Vim 연습 파일(practice/*.ts, *.java) 오탐 제외
 # @oss core    neovim           v0.12.5
 # @oss core    vim              v9.2.1000
 # @oss core    ideavim          2.21.0
